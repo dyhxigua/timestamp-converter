@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f5f7">
+<title>时间戳转换</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --faint: #9ca3af;
+    --line: #e5e7eb;
+    --accent: #2563eb;
+    --danger: #dc2626;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--bg); }
+
+  body {
+    width: 420px;
+    max-width: 100%;
+    margin: 0 auto;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page { padding: 20px 16px 16px; }
+
+  .hero { margin: 0 0 14px; }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+
+  .badge {
+    padding: 3px 7px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.07em;
+  }
+
+  .subtitle {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .now-card {
+    padding: 15px 16px;
+    margin-bottom: 14px;
+    border-radius: 16px;
+    background: #111827;
+    color: #f9fafb;
+    box-shadow: 0 8px 24px rgba(17, 24, 39, 0.12);
+  }
+
+  .now-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .now-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #9ca3af;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.14);
+  }
+
+  .zone {
+    overflow: hidden;
+    color: #9ca3af;
+    font-family: var(--mono);
+    font-size: 10px;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .now-seconds {
+    margin-top: 9px;
+    font-family: var(--mono);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .now-seconds small {
+    margin-left: 5px;
+    color: #9ca3af;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .now-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 14px;
+    flex-wrap: wrap;
+    margin-top: 9px;
+    color: #9ca3af;
+    font-family: var(--mono);
+    font-size: 10.5px;
+  }
+
+  .now-meta time {
+    color: #d1d5db;
+    font-size: 11px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 3px;
+    margin-bottom: 10px;
+    padding: 3px;
+    border-radius: 11px;
+    background: #e8eaee;
+  }
+
+  .tab {
+    flex: 1;
+    height: 32px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+
+  .tab:hover { color: var(--text); }
+
+  .tab.is-active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.1);
+  }
+
+  .card {
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+
+  .field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 7px;
+  }
+
+  .field-head label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .text-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .text-btn:hover { text-decoration: underline; }
+
+  input {
+    width: 100%;
+    height: 44px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fafafa;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  }
+
+  input::placeholder { color: #b3b8c2; }
+
+  input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+
+  input.invalid {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.08);
+  }
+
+  .hint {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .error {
+    margin: 7px 0 0;
+    color: var(--danger);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .results {
+    margin-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .result-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 0;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  .result-row:last-child { border-bottom: 0; }
+
+  .result-row > span {
+    flex: 0 0 56px;
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  code {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .copy {
+    flex: none;
+    padding: 4px 5px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+  }
+
+  .copy:hover { background: #f3f4f6; color: #374151; }
+  .copy:disabled { opacity: 0.35; cursor: default; background: none; }
+
+  footer {
+    margin-top: 12px;
+    color: var(--faint);
+    font-size: 10.5px;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  [hidden] { display: none !important; }
+
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection { background: rgba(37, 99, 235, 0.18); }
+
+  @media (max-width: 380px) {
+    .page { padding: 16px 12px 12px; }
+    .now-seconds { font-size: 28px; }
+    .now-meta time { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="hero">
+    <div class="title-row">
+      <h1>时间戳转换</h1>
+      <span class="badge">UNIX</span>
+    </div>
+    <p class="subtitle">秒 / 毫秒自动识别 · 本机时区</p>
+  </header>
+
+  <section class="now-card" aria-label="当前时间">
+    <div class="now-head">
+      <span class="now-label"><span class="live-dot" aria-hidden="true"></span>当前时间戳</span>
+      <span class="zone" id="nowZone">—</span>
+    </div>
+    <div class="now-seconds"><span id="nowSeconds">—</span><small>秒</small></div>
+    <div class="now-meta">
+      <span><span id="nowMs">—</span> 毫秒</span>
+      <time id="nowLocal">—</time>
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="转换方向">
+    <button class="tab is-active" type="button" role="tab" id="timestampTab"
+            aria-selected="true" aria-controls="timestampPanel" tabindex="0">时间戳 → 日期</button>
+    <button class="tab" type="button" role="tab" id="dateTab"
+            aria-selected="false" aria-controls="datePanel" tabindex="-1">日期 → 时间戳</button>
+  </div>
+
+  <section class="card" id="timestampPanel" role="tabpanel" aria-labelledby="timestampTab">
+    <div class="field-head">
+      <label for="timestampInput">Unix 时间戳</label>
+      <button class="text-btn" type="button" id="useNowTs">用当前时间</button>
+    </div>
+    <input id="timestampInput" type="text" inputmode="numeric" autocomplete="off"
+           spellcheck="false" placeholder="例如 1765360000">
+    <p class="hint">10 位及以下按秒，11 位及以上按毫秒</p>
+    <p class="error" id="timestampError" hidden>请输入有效的整数时间戳</p>
+
+    <div class="results" aria-live="polite">
+      <div class="result-row">
+        <span>本地时间</span>
+        <code id="localTime">—</code>
+        <button class="copy" type="button" data-copy="localTime" disabled>复制</button>
+      </div>
+      <div class="result-row">
+        <span>UTC 时间</span>
+        <code id="utcTime">—</code>
+        <button class="copy" type="button" data-copy="utcTime" disabled>复制</button>
+      </div>
+      <div class="result-row">
+        <span>ISO 8601</span>
+        <code id="isoTime">—</code>
+        <button class="copy" type="button" data-copy="isoTime" disabled>复制</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="datePanel" role="tabpanel" aria-labelledby="dateTab" hidden>
+    <div class="field-head">
+      <label for="datetimeInput">本地日期时间</label>
+      <button class="text-btn" type="button" id="useNowDate">用当前时间</button>
+    </div>
+    <input id="datetimeInput" type="datetime-local" step="1">
+    <p class="hint">按本机时区（<span id="zoneName">本机</span>）解析</p>
+    <p class="error" id="dateError" hidden>请选择有效的日期时间</p>
+
+    <div class="results" aria-live="polite">
+      <div class="result-row">
+        <span>秒</span>
+        <code id="secondsOut">—</code>
+        <button class="copy" type="button" data-copy="secondsOut" disabled>复制</button>
+      </div>
+      <div class="result-row">
+        <span>毫秒</span>
+        <code id="millisOut">—</code>
+        <button class="copy" type="button" data-copy="millisOut" disabled>复制</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>时间戳起点：1970-01-01 00:00:00 UTC</footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
